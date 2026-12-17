@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volumes of Revolution 3D — AP Calculus AB</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Main 3D Viewport -->
+    <main class="viewport-area">
+      <canvas id="gl-canvas" aria-label="Interactive 3D Volumes of Revolution Visualization"></canvas>
+      <div id="overlay-3d" aria-hidden="true"></div>
+
+      <!-- Top Bar -->
+      <header class="hud-top">
+        <div class="brand glass">
+          <div class="brand-row">
+            <span class="brand-dot"></span>
+            <h1>Volumes of Revolution</h1>
+            <span class="course-pill">AP Calculus AB</span>
+          </div>
+          <p class="brand-sub">Drag to orbit · Right-drag to pan · Scroll to zoom</p>
+        </div>
+
+        <div class="top-actions glass">
+          <div class="cam-group" role="group" aria-label="Camera views">
+            <button id="cam-3d" class="chip-btn active" type="button">3D</button>
+            <button id="cam-front" class="chip-btn" type="button">xy-Plane</button>
+            <button id="cam-side" class="chip-btn" type="button">Side</button>
+            <button id="cam-reset" class="chip-btn" type="button">Reset</button>
+          </div>
+          <button id="btn-open-quiz" class="quiz-launch-btn" type="button">AP Quiz</button>
+        </div>
+      </header>
+
+      <!-- Bottom Revolution Sweep & Display Bar -->
+      <section class="sweep-bar glass" aria-label="Revolution sweep and layer controls">
+        <div class="sweep-controls-row">
+          <button id="btn-play" class="play-btn" type="button" title="Play / Pause Revolution">
+            <span id="play-icon">❚❚</span>
+          </button>
+
+          <div class="slider-group sweep-slider-wrap">
+            <div class="slider-label-row">
+              <label for="sweep-slider">Sweep Angle θ</label>
+              <span id="sweep-val" class="mono">285°</span>
+            </div>
+            <input id="sweep-slider" type="range" min="5" max="360" step="1" value="285" />
+          </div>
+
+          <div class="quick-angles">
+            <button id="btn-cutaway" class="chip-btn" type="button">270° Cutaway</button>
+            <button id="btn-full" class="chip-btn" type="button">360° Solid</button>
+          </div>
+        </div>
+
+        <div class="layer-toggles-row">
+          <label class="toggle-pill">
+            <input id="chk-solid" type="checkbox" checked />
+            <span>3D Solid</span>
+          </label>
+          <label class="toggle-pill">
+            <input id="chk-region" type="checkbox" checked />
+            <span>2D Region</span>
+          </label>
+          <label class="toggle-pill">
+            <input id="chk-slices" type="checkbox" checked />
+            <span>Discs / Washers</span>
+          </label>
+          <div class="opacity-inline">
+            <label for="opacity-slider">Opacity</label>
+            <input id="opacity-slider" type="range" min="0.15" max="0.95" step="0.05" value="0.65" />
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Calculus Lab Sidebar -->
+    <aside class="sidebar glass" aria-label="Calculus controls and integral readout">
+      <!-- Presets -->
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>AP Calc AB Presets</h2>
+          <span id="preset-exact-pill" class="badge-pill">V = 8π</span>
+        </div>
+        <div id="preset-grid" class="preset-grid"></div>
+        <p id="preset-note" class="preset-note"></p>
+      </section>
+
+      <!-- Custom Function & Axis Setup -->
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>Region &amp; Axis Setup</h2>
+          <div class="seg-control" role="group" aria-label="Axis orientation">
+            <button id="orient-h" class="seg-btn active" type="button">y = k (dx)</button>
+            <button id="orient-v" class="seg-btn" type="button">x = k (dy)</button>
+          </div>
+        </div>
+
+        <div class="input-grid">
+          <label class="field">
+            <span id="lbl-f">Curve f(x)</span>
+            <input id="input-f" type="text" value="sqrt(x)" spellcheck="false" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span id="lbl-g">Curve g(x)</span>
+            <input id="input-g" type="text" value="0" spellcheck="false" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="bounds-grid">
+          <label class="field">
+            <span id="lbl-a">Lower a</span>
+            <input id="input-a" type="number" step="0.25" value="0" />
+          </label>
+          <label class="field">
+            <span id="lbl-b">Upper b</span>
+            <input id="input-b" type="number" step="0.25" value="4" />
+          </label>
+          <label class="field">
+            <span id="lbl-k">Axis k</span>
+            <input id="input-k" type="number" step="0.25" value="0" />
+          </label>
+        </div>
+
+        <div class="slider-group axis-slider-wrap">
+          <div class="slider-label-row">
+            <label for="axis-slider">Drag Axis of Revolution (<span id="axis-eq-live" class="mono amber">y = 0</span>)</label>
+            <button id="btn-axis-zero" class="mini-link" type="button">Reset k=0</button>
+          </div>
+          <input id="axis-slider" type="range" min="-4" max="6" step="0.1" value="0" />
+        </div>
+
+        <div id="math-error" class="error-banner hidden" role="alert"></div>
+        <div id="axis-warning" class="warn-banner hidden">
+          Note: The axis of revolution passes inside the region; AP Calc AB regions normally stay on one side of the axis.
+        </div>
+      </section>
+
+      <!-- Integral Formula & Volumes -->
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>Integral &amp; Volume</h2>
+          <span id="method-badge" class="method-badge disc">DISC METHOD</span>
+        </div>
+
+        <div id="integral-box" class="integral-box"></div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Exact Volume</span>
+            <strong id="val-exact-pi" class="metric-val cyan">8π</strong>
+            <span id="val-exact-dec" class="metric-sub">≈ 25.1327</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Riemann Sum (N=<span id="val-n-lbl">10</span>)</span>
+            <strong id="val-riemann" class="metric-val amber">25.1327</strong>
+            <span id="val-err" class="metric-sub">Error: 0.00%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Riemann Slices & 2D Cross-Section -->
+      <section class="panel-section">
+        <div class="section-head">
+          <h2>Representative Slice &amp; 2D Diagram</h2>
+          <div class="seg-control small" role="group" aria-label="Riemann sample mode">
+            <button class="seg-btn riemann-mode" data-mode="left" type="button">L</button>
+            <button class="seg-btn riemann-mode active" data-mode="midpoint" type="button">Mid</button>
+            <button class="seg-btn riemann-mode" data-mode="right" type="button">R</button>
+          </div>
+        </div>
+
+        <div class="slice-sliders">
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <label for="n-slider">Discs / Washers (N)</label>
+              <span id="n-val" class="mono">10</span>
+            </div>
+            <input id="n-slider" type="range" min="1" max="36" step="1" value="10" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <label for="slice-slider">Inspect Slice #<span id="slice-num">5</span></label>
+              <span id="slice-coord" class="mono">x* = 1.80</span>
+            </div>
+            <input id="slice-slider" type="range" min="0" max="9" step="1" value="4" />
+          </div>
+        </div>
+
+        <div class="slice-stats mono">
+          <div><span class="dot cyan"></span>R = <strong id="slice-R">0.00</strong></div>
+          <div><span class="dot rose"></span>r = <strong id="slice-r">0.00</strong></div>
+          <div>A = <strong id="slice-A">0.00</strong></div>
+          <div>ΔV = <strong id="slice-dV">0.00</strong></div>
+        </div>
+
+        <div class="diagram-2d-wrap">
+          <canvas id="diagram-2d" aria-label="2D cross-section diagram"></canvas>
+          <div class="diagram-legend">
+            <span><i class="swatch cyan"></i>f</span>
+            <span><i class="swatch rose"></i>g</span>
+            <span><i class="swatch amber"></i>Axis</span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- AP Calculus AB Quiz Modal -->
+    <div id="quiz-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+      <div class="modal-card glass">
+        <div class="modal-head">
+          <div>
+            <h2 id="quiz-title">AP Calculus AB Concept Check</h2>
+            <p id="quiz-progress" class="quiz-progress">Question 1 of 5</p>
+          </div>
+          <button id="btn-close-quiz" class="close-btn" type="button" aria-label="Close quiz">✕</button>
+        </div>
+
+        <div id="quiz-body">
+          <p id="quiz-question" class="quiz-question"></p>
+          <div id="quiz-options" class="quiz-options"></div>
+          <div id="quiz-feedback" class="quiz-feedback hidden">
+            <p id="quiz-feedback-text"></p>
+            <div class="quiz-actions">
+              <button id="btn-quiz-see3d" class="chip-btn" type="button">Inspect in 3D</button>
+              <button id="btn-quiz-next" class="quiz-launch-btn" type="button">Next →</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="quiz-summary" class="quiz-summary hidden">
+          <div id="quiz-score" class="score-ring">5 / 5</div>
+          <h3 id="quiz-result-title">Calculus Mastered!</h3>
+          <p id="quiz-result-sub"></p>
+          <div class="quiz-actions">
+            <button id="btn-quiz-retry" class="quiz-launch-btn" type="button">Retry Quiz</button>
+            <button id="btn-quiz-done" class="chip-btn" type="button">Back to 3D Lab</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
